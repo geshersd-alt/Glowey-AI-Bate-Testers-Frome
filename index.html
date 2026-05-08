@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>הצטרפות לבטא טסטרים — Glowey AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #050507;
+    --bg-1: #0b0b10;
+    --bg-2: #111118;
+    --line: rgba(255,255,255,0.08);
+    --line-strong: rgba(255,255,255,0.16);
+    --text: #f5f5f7;
+    --text-dim: #9a9aa6;
+    --text-faint: #5a5a66;
+    --accent: #ff7a3d;     /* warm glowing amber */
+    --accent-2: #ffb673;   /* lighter amber */
+    --accent-glow: rgba(255,122,61,0.55);
+    --whatsapp: #25d366;
+    --whatsapp-dark: #128c7e;
+    --radius: 14px;
+    --radius-lg: 22px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg-0);
+    color: var(--text);
+    font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Ambient background */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .ambient::before, .ambient::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.55;
+  }
+  .ambient::before {
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, #ff7a3d 0%, transparent 65%);
+    top: -200px; right: -200px;
+  }
+  .ambient::after {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, #6e3dff 0%, transparent 65%);
+    bottom: -250px; left: -200px;
+    opacity: 0.35;
+  }
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  }
+
+  /* Top nav */
+  .nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 32px;
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+    background: rgba(5,5,7,0.45);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 18px; letter-spacing: 0.02em;
+  }
+  .brand-mark {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent) 50%, #5a1a00 100%);
+    box-shadow: 0 0 22px var(--accent-glow), inset 0 0 8px rgba(255,255,255,0.35);
+  }
+  .nav-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+  }
+  .nav-tag .dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 8px var(--accent);
+    margin-left: 8px; animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Stage */
+  .stage {
+    position: relative;
+    z-index: 5;
+    min-height: calc(100vh - 73px);
+    display: grid;
+    place-items: center;
+    padding: 60px 24px 80px;
+  }
+
+  /* Card */
+  .card {
+    width: 100%;
+    max-width: 640px;
+    background: linear-gradient(180deg, rgba(17,17,24,0.82), rgba(11,11,16,0.92));
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    padding: 48px 44px 44px;
+    position: relative;
+    box-shadow:
+      0 60px 120px -40px rgba(0,0,0,0.7),
+      0 0 0 1px rgba(255,255,255,0.02) inset,
+      0 0 80px -20px var(--accent-glow);
+    transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease;
+  }
+  .card.fade-out {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(14px);
+    pointer-events: none;
+  }
+
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--accent-2);
+    padding: 6px 12px;
+    border: 1px solid rgba(255,122,61,0.3);
+    border-radius: 999px;
+    background: rgba(255,122,61,0.08);
+    margin-bottom: 22px;
+  }
+  .eyebrow .spark { font-size: 12px; }
+
+  h1 {
+    font-size: 38px;
+    line-height: 1.08;
+    font-weight: 800;
+    margin: 0 0 14px;
+    letter-spacing: -0.02em;
+  }
+  h1 .glow {
+    background: linear-gradient(90deg, #fff 0%, var(--accent-2) 50%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .sub {
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0 0 32px;
+    max-width: 520px;
+  }
+
+  form {
+    display: grid;
+    gap: 18px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .field { display: grid; gap: 8px; }
+  label {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  label .req { color: var(--accent); margin-right: 2px; }
+
+  input, textarea, select {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 13px 14px;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    direction: rtl;
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--text-faint);
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: rgba(255,122,61,0.06);
+    box-shadow: 0 0 0 4px rgba(255,122,61,0.12);
+  }
+  textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%239a9aa6' d='M6 8L0 0h12z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: left 16px center;
+    padding-left: 40px;
+  }
+
+  /* Checkbox group */
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .chip {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span {
+    display: inline-block;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--text-dim);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    transition: all 0.18s ease;
+  }
+  .chip:hover span { border-color: rgba(255,122,61,0.5); color: var(--text); }
+  .chip input:checked + span {
+    background: rgba(255,122,61,0.15);
+    border-color: var(--accent);
+    color: var(--accent-2);
+    box-shadow: 0 0 0 3px rgba(255,122,61,0.1);
+  }
+
+  /* Submit */
+  .submit {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  button.primary {
+    flex: 1;
+    background: linear-gradient(180deg, #ff8c4d, var(--accent));
+    color: #1a0900;
+    border: none;
+    border-radius: var(--radius);
+    padding: 15px 22px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    box-shadow: 0 10px 30px -8px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  button.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 16px 40px -10px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  button.primary:active { transform: translateY(0); }
+  button.primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
+  button.primary .arrow { display: inline-block; transition: transform 0.2s; margin-right: 6px; }
+  button.primary:hover .arrow { transform: translateX(-4px); }
+
+  .legal {
+    font-size: 12px;
+    color: var(--text-faint);
+    line-height: 1.5;
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  /* Success scene */
+  .success {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.7s ease 0.3s;
+  }
+  .success.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .success-inner {
+    width: 100%;
+    max-width: 580px;
+    text-align: center;
+    padding: 0 24px;
+    transform: translateY(20px);
+    transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) 0.3s;
+  }
+  .success.show .success-inner { transform: translateY(0); }
+
+  .orb-wrap {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 32px;
+  }
+  .orb {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, var(--accent-2) 0%, var(--accent) 35%, #6e1f00 75%, transparent 100%);
+    box-shadow: 0 0 80px var(--accent-glow), 0 0 160px rgba(255,122,61,0.35);
+    animation: orbPulse 3s ease-in-out infinite;
+  }
+  @keyframes orbPulse {
+    0%,100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.05); filter: brightness(1.15); }
+  }
+  .ring {
+    position: absolute; inset: -20px;
+    border: 1px solid rgba(255,122,61,0.4);
+    border-radius: 50%;
+    animation: ringExpand 3s ease-out infinite;
+  }
+  .ring:nth-child(2) { animation-delay: 1s; }
+  .ring:nth-child(3) { animation-delay: 2s; }
+  @keyframes ringExpand {
+    0% { transform: scale(0.6); opacity: 1; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+  .check {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: #1a0900; font-size: 64px; font-weight: 800;
+    transform: scale(0);
+    animation: checkIn 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.4s forwards;
+  }
+  @keyframes checkIn { to { transform: scale(1); } }
+
+  .success h2 {
+    font-size: 34px;
+    font-weight: 800;
+    margin: 0 0 14px;
+    letter-spacing: -0.02em;
+  }
+  .success h2 .glow {
+    background: linear-gradient(90deg, #fff, var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .success p {
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0 0 32px;
+  }
+
+  .wa-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(180deg, #2bd96f, var(--whatsapp));
+    color: #052b14;
+    border: none;
+    border-radius: 999px;
+    padding: 16px 28px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 14px 36px -10px rgba(37,211,102,0.6), inset 0 1px 0 rgba(255,255,255,0.4);
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .wa-cta::before {
+    content: "";
+    position: absolute; inset: -2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+    transform: translateX(120%);
+    animation: shimmer 2.4s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0%,100% { transform: translateX(120%); } 50% { transform: translateX(-120%); } }
+  .wa-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 44px -10px rgba(37,211,102,0.7), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .wa-cta svg { width: 22px; height: 22px; position: relative; z-index: 1; }
+  .wa-cta span { position: relative; z-index: 1; }
+
+  .micro {
+    margin-top: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Particles burst */
+  .particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    opacity: 0;
+  }
+  .burst .particle { animation: burst 1.4s ease-out forwards; }
+  @keyframes burst {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+    100% {
+      transform:
+        translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+        scale(0);
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .stage { padding: 28px 16px 60px; }
+    .card { padding: 32px 22px; }
+    h1 { font-size: 28px; }
+    .row { grid-template-columns: 1fr; }
+    .nav { padding: 16px 18px; }
+    .nav-tag { display: none; }
+    .success h2 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+<div class="grid-bg"></div>
+
+<nav class="nav">
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <span>Glowey AI</span>
+  </div>
+  <div class="nav-tag"><span class="dot"></span>BETA PROGRAM · 2026</div>
+</nav>
+
+<main class="stage">
+  <div class="card-shell" style="position:relative;width:100%;max-width:640px;">
+
+    <section class="card" id="card">
+      <div class="particles" id="particles"></div>
+
+      <span class="eyebrow"><span class="spark">✦</span> EARLY ACCESS</span>
+      <h1>תהיה מהראשונים <br/>לחוות את <span class="glow">Glowey AI</span></h1>
+      <p class="sub">
+        מצטרפים לקבוצה סגורה של בטא טסטרים. גישה מוקדמת למודלים, פיצ'רים שעוד לא יצאו, השפעה ישירה על מה שנבנה — ושיחה ישירה עם הצוות.
+      </p>
+
+      <form id="signupForm" novalidate>
+        <div class="row">
+          <div class="field">
+            <label for="firstName"><span class="req">*</span>שם פרטי</label>
+            <input id="firstName" name="firstName" type="text" placeholder="ישראל" required />
+          </div>
+          <div class="field">
+            <label for="lastName"><span class="req">*</span>שם משפחה</label>
+            <input id="lastName" name="lastName" type="text" placeholder="ישראלי" required />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="email"><span class="req">*</span>אימייל</label>
+            <input id="email" name="email" type="email" placeholder="you@email.com" required dir="ltr" style="text-align:right" />
+          </div>
+          <div class="field">
+            <label for="phone"><span class="req">*</span>טלפון</label>
+            <input id="phone" name="phone" type="tel" placeholder="050-0000000" required dir="ltr" style="text-align:right" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="role">תחום עיסוק עיקרי</label>
+          <select id="role" name="role">
+            <option value="">בחר תחום…</option>
+            <option>יוצר תוכן / קריאייטור</option>
+            <option>מפיק וידאו / בימאי</option>
+            <option>מעצב / אמן ויזואלי</option>
+            <option>שיווק ופרסום</option>
+            <option>סוכנות / סטודיו</option>
+            <option>מפתח / טכנולוג</option>
+            <option>אחר</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>במה הכי תרצה להתמקד? <span style="color:var(--text-faint);font-weight:400">(ניתן לבחור מספר)</span></label>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="focus" value="image" /><span>יצירת תמונות</span></label>
+            <label class="chip"><input type="checkbox" name="focus" value="video" /><span>יצירת וידאו</span></label>
+            <label class="chip"><input type="checkbox" name="focus" value="canvas" /><span>Canvas / Workflows</span></label>
+            <label class="chip"><input type="checkbox" name="focus" value="marketing" /><span>Marketing Studio</span></label>
+            <label class="chip"><input type="checkbox" name="focus" value="character" /><span>דמויות / Soul</span></label>
+            <label class="chip"><input type="checkbox" name="focus" value="api" /><span>API / MCP</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="why">למה דווקא אתה? <span style="color:var(--text-faint);font-weight:400">(אופציונלי, אבל עוזר לנו)</span></label>
+          <textarea id="why" name="why" placeholder="ספר לנו במשפט-שניים על מה אתה עובד ולמה תרצה גישה מוקדמת…"></textarea>
+        </div>
+
+        <div class="submit">
+          <button type="submit" class="primary" id="submitBtn">
+            שלח ותמשיך לקבוצה
+            <span class="arrow">←</span>
+          </button>
+        </div>
+
+        <div class="legal">
+          בשליחת הטופס אתה מסכים לקבל עדכונים על הבטא בלבד. בלי ספאם, אפשר להסיר בכל רגע.
+        </div>
+      </form>
+    </section>
+
+    <section class="success" id="success">
+      <div class="success-inner">
+        <div class="orb-wrap">
+          <span class="ring"></span>
+          <span class="ring"></span>
+          <span class="ring"></span>
+          <div class="orb"></div>
+          <div class="check">✓</div>
+        </div>
+        <h2>אתה <span class="glow">בפנים</span> 🎉</h2>
+        <p>
+          קיבלנו את הפרטים שלך.<br/>
+          הצעד הבא: הצטרף לקבוצת הוואטסאפ של הבטא טסטרים — שם נשלח גישות, אפדייטים ופיצ'רים חדשים.
+        </p>
+        <a class="wa-cta" id="waBtn" href="https://chat.whatsapp.com/FrENwRdI859Hxn4EkeEIuY?mode=gi_t" target="_blank" rel="noopener">
+          <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <path d="M16 0C7.2 0 0 7.2 0 16c0 2.8.7 5.5 2.1 7.9L0 32l8.4-2.2C10.7 31.3 13.3 32 16 32c8.8 0 16-7.2 16-16S24.8 0 16 0zm0 29.3c-2.5 0-4.9-.7-7-1.9l-.5-.3-5 1.3 1.3-4.9-.3-.5C3.3 20.9 2.7 18.5 2.7 16 2.7 8.7 8.7 2.7 16 2.7s13.3 6 13.3 13.3-6 13.3-13.3 13.3zm7.3-9.9c-.4-.2-2.4-1.2-2.7-1.3-.4-.1-.6-.2-.9.2-.3.4-1 1.3-1.2 1.5-.2.2-.4.3-.8.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8.2-.2.4-.5.6-.7.2-.2.3-.4.4-.7.1-.3.1-.5 0-.7-.1-.2-.9-2.2-1.2-3-.3-.8-.7-.7-.9-.7-.2 0-.5 0-.7 0-.2 0-.6.1-1 .5s-1.4 1.4-1.4 3.4c0 2 1.5 3.9 1.7 4.2.2.3 2.9 4.4 7 6.2 1 .4 1.7.7 2.3.9.9.3 1.8.2 2.5.2.8-.1 2.4-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.2-.4-.3-.8-.5z"/>
+          </svg>
+          <span>הצטרף לקבוצת הבטא בוואטסאפ</span>
+        </a>
+        <div class="micro">// EXCLUSIVE · INVITE-ONLY · 2026</div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  const form = document.getElementById('signupForm');
+  const card = document.getElementById('card');
+  const success = document.getElementById('success');
+  const submitBtn = document.getElementById('submitBtn');
+  const particles = document.getElementById('particles');
+
+  function spawnParticles() {
+    particles.classList.add('burst');
+    const n = 28;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('span');
+      p.className = 'particle';
+      const angle = (Math.PI * 2 * i) / n + Math.random() * 0.3;
+      const dist = 220 + Math.random() * 180;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      p.style.animationDelay = (Math.random() * 0.15) + 's';
+      const hue = Math.random() < 0.5 ? '#ff7a3d' : '#ffb673';
+      p.style.background = hue;
+      p.style.boxShadow = `0 0 14px ${hue}`;
+      const size = 4 + Math.random() * 6;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      particles.appendChild(p);
+    }
+  }
+
+  const WEBHOOK_URL = 'https://hook.us1.make.com/8usu928yu2qm5gvb2mjtrj3x6kkex6rr';
+
+  function collectPayload() {
+    const data = {
+      firstName: form.elements['firstName'].value.trim(),
+      lastName:  form.elements['lastName'].value.trim(),
+      email:     form.elements['email'].value.trim(),
+      phone:     form.elements['phone'].value.trim(),
+      role:      form.elements['role'].value,
+      focus: Array.from(form.querySelectorAll('input[name="focus"]:checked')).map(c => c.value),
+      why:       form.elements['why'].value.trim(),
+      submittedAt: new Date().toISOString(),
+      source: 'beta-tester-signup',
+      userAgent: navigator.userAgent,
+    };
+    return data;
+  }
+
+  async function sendToWebhook(payload) {
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return res.ok;
+    } catch (err) {
+      // fallback for any CORS/network issue — fire-and-forget no-cors
+      try {
+        await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return true;
+      } catch (e) {
+        console.warn('Webhook send failed:', e);
+        return false;
+      }
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // basic validation
+    const required = ['firstName','lastName','email','phone'];
+    let firstInvalid = null;
+    required.forEach(name => {
+      const el = form.elements[name];
+      if (!el.value.trim()) {
+        el.style.borderColor = '#ff5050';
+        if (!firstInvalid) firstInvalid = el;
+      } else {
+        el.style.borderColor = '';
+      }
+    });
+    if (firstInvalid) { firstInvalid.focus(); return; }
+
+    // animate
+    submitBtn.disabled = true;
+    submitBtn.textContent = '...שולח';
+
+    const payload = collectPayload();
+    // fire webhook in parallel with the animation so the UX stays snappy
+    sendToWebhook(payload);
+
+    spawnParticles();
+
+    setTimeout(() => {
+      card.classList.add('fade-out');
+    }, 350);
+
+    setTimeout(() => {
+      success.classList.add('show');
+    }, 800);
+  });
+
+  // chip subtle interaction
+  document.querySelectorAll('.chip input').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.parentElement.style.transform = 'scale(1.04)';
+      setTimeout(() => cb.parentElement.style.transform = '', 140);
+    });
+  });
+</script>
+
+</body>
+</html>
